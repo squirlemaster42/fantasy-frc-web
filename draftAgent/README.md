@@ -43,7 +43,7 @@ Located in `main.go`, defines the base prompt for pick requests:
 Respond with a single team number. Do not respond with anything else. Do not give an explanation for your pick, just give the team number.
 ```
 
-This is combined with the user's persona prompt and current draft state to create the full prompt sent to OpenCode.
+This is combined with the user's persona prompt and current draft state to create the full prompt sent to OpenCode
 
 ## Usage
 
