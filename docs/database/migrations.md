@@ -1,6 +1,6 @@
 # Database Migrations
 
-Database versioning and migration procedures for Fantasy FRC using [goose](https://github.com/pressly/goose).
+Database versioning and migration procedures for Fantasy FRC using [goose](https://github.com/pressly/goose)
 
 ## 📋 Migration Files
 
@@ -10,7 +10,7 @@ All migrations are located in `database/migrations/` and follow the goose naming
 NNNN_description.sql
 ```
 
-Where `NNNN` is a zero-padded sequence number and `description` briefly explains the migration.
+Where `NNNN` is a zero-padded sequence number and `description` briefly explains the migration
 
 ### Migration History
 
