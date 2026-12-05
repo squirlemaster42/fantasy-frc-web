@@ -38,7 +38,7 @@ The `database/archive/` directory contains the original ad-hoc scripts from befo
 
 ## 🚀 Running Migrations
 
-### Local Development
+### Local
 
 The `database/Makefile` loads environment variables from `database/.env` automatically if present.
 
