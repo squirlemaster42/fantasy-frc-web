@@ -69,7 +69,7 @@ The server sends **HTML fragments** (not JSON) via WebSocket text messages. Thes
 
 **Message Type**: `websocket.TextMessage`
 
-**Content**: Rendered Templ HTML component containing the updated draft pick interface.
+**Content**: Rendered Templ HTML component containing the updated draft pick interface
 
 Example message content:
 ```html
