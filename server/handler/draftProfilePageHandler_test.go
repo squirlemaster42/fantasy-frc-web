@@ -1197,3 +1197,87 @@ func TestHandleUninvitePlayer_ErrorPaths(t *testing.T) {
 		assert.Equal(t, http.StatusOK, rec.Code)
 	})
 }
+
+func TestParseDraftTimingForm(t *testing.T) {
+	existing := model.DraftModel{
+		TimingType:         model.PER_PICK,
+		InitialPickTimeSec: 3600,
+		IncrementTimeSec:   900,
+		PerPickExpTimeSec:  10800,
+	}
+
+	tests := []struct {
+		name             string
+		body             string
+		expectedType     model.TimingType
+		expectedInitial  int16
+		expectedIncrement int16
+		expectedPerPick  int16
+		expectedErr      string
+	}{
+		{
+			name:              "empty timing type uses existing values",
+			body:              "",
+			expectedType:      model.PER_PICK,
+			expectedInitial:   3600,
+			expectedIncrement: 900,
+			expectedPerPick:   10800,
+		},
+		{
+			name:              "per pick with all values",
+			body:              "timingType=per_pick&initialPickTimeSec=60&incrementTimeSec=30&perPickExpTimeSec=120",
+			expectedType:      model.PER_PICK,
+			expectedInitial:   60,
+			expectedIncrement: 30,
+			expectedPerPick:   120,
+		},
+		{
+			name:              "increment with partial values",
+			body:              "timingType=increment&initialPickTimeSec=100",
+			expectedType:      model.INCREMENT,
+			expectedInitial:   100,
+			expectedIncrement: 900,
+			expectedPerPick:   10800,
+		},
+		{
+			name:        "invalid timing type",
+			body:        "timingType=chess",
+			expectedErr: "invalid timing type",
+		},
+		{
+			name:        "invalid initial pick time",
+			body:        "timingType=increment&initialPickTimeSec=abc",
+			expectedErr: "invalid value for initialPickTimeSec",
+		},
+		{
+			name:        "non-positive increment time",
+			body:        "timingType=increment&incrementTimeSec=0",
+			expectedErr: "invalid value for incrementTimeSec",
+		},
+		{
+			name:        "negative per-pick expiration",
+			body:        "timingType=per_pick&perPickExpTimeSec=-5",
+			expectedErr: "invalid value for perPickExpTimeSec",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, c, _ := setupTestContext(t, http.MethodPost, "/u/draft/1/profile", tt.body, "test-session")
+
+			timingType, initial, increment, perPick, err := parseDraftTimingForm(c, existing)
+
+			if tt.expectedErr != "" {
+				require.Error(t, err)
+				assert.Contains(t, err.Error(), tt.expectedErr)
+				return
+			}
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.expectedType, timingType)
+			assert.Equal(t, tt.expectedInitial, initial)
+			assert.Equal(t, tt.expectedIncrement, increment)
+			assert.Equal(t, tt.expectedPerPick, perPick)
+		})
+	}
+}
