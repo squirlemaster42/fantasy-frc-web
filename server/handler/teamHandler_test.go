@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"net/http"
 	"testing"
 
@@ -52,6 +53,35 @@ func TestHandleGetTeamScore(t *testing.T) {
 	err := h.HandleGetTeamScore(c)
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusOK, rec.Code)
+}
+
+func TestHandleGetTeamScore_GetScoreError(t *testing.T) {
+	_, c, rec := setupTestContext(t, http.MethodPost, "/team/score", "teamNumber=254", "")
+
+	mockTeamStore := mocks.NewMockTeamStore(t)
+	mockTeamStore.On("GetScore", c.Request().Context(), "frc254").Return(nil, errors.New("db down"))
+
+	h := &Handler{Stores: StorageGroup{TeamStore: mockTeamStore}}
+
+	err := h.HandleGetTeamScore(c)
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusInternalServerError, rec.Code)
+	assert.Contains(t, rec.Body.String(), "An error occurred")
+}
+
+func TestHandleGetTeamScore_GetMatchScoresError(t *testing.T) {
+	_, c, rec := setupTestContext(t, http.MethodPost, "/team/score", "teamNumber=254", "")
+
+	mockTeamStore := mocks.NewMockTeamStore(t)
+	mockTeamStore.On("GetScore", c.Request().Context(), "frc254").Return(map[string]int{"total": 42}, nil)
+	mockTeamStore.On("GetMatchScores", c.Request().Context(), "frc254").Return(nil, errors.New("db down"))
+
+	h := &Handler{Stores: StorageGroup{TeamStore: mockTeamStore}}
+
+	err := h.HandleGetTeamScore(c)
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusInternalServerError, rec.Code)
+	assert.Contains(t, rec.Body.String(), "An error occurred")
 }
 
 func TestAvatarColorForTeam(t *testing.T) {
