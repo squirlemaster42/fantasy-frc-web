@@ -457,6 +457,71 @@ func TestAdminServiceStartDraft_CancelInvitesError(t *testing.T) {
 	assert.Contains(t, err.Error(), "failed to cancel outstanding invites")
 }
 
+func TestAdminServiceStartDraft_TransitionError(t *testing.T) {
+	ctx := context.Background()
+	draftId := 1
+
+	players := make([]model.DraftPlayer, 8)
+	for i := range players {
+		players[i] = model.DraftPlayer{Pending: false}
+	}
+
+	mockDraftStore := mocks.NewMockDraftStore(t)
+	mockDraftStore.On("GetDraft", ctx, draftId).Return(model.DraftModel{
+		Id:      draftId,
+		Status:  model.FILLING,
+		Players: players,
+	}, nil).Once()
+	mockDraftStore.On("CancelOutstandingInvites", ctx, draftId).Return(nil).Once()
+	mockDraftStore.On("RunInTransaction", ctx, mock.Anything).Return(errors.New("db down")).Once()
+
+	draftActorMap := draft.NewDraftActorMap(mockDraftStore, nil, nil, nil, nil, utils.DefaultPickWindowConfig(), 16, nil)
+
+	svc := &AdminService{DraftStore: mockDraftStore, DraftActorMap: draftActorMap}
+	_, err := svc.StartDraft(ctx, draftId)
+
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "db down")
+}
+
+func TestAdminServiceStartDraft_DaemonAddError(t *testing.T) {
+	ctx := context.Background()
+	draftId := 1
+
+	players := make([]model.DraftPlayer, 8)
+	for i := range players {
+		players[i] = model.DraftPlayer{Pending: false}
+	}
+
+	mockDraftStore := mocks.NewMockDraftStore(t)
+	mockDraftStore.On("GetDraft", ctx, draftId).Return(model.DraftModel{
+		Id:      draftId,
+		Status:  model.FILLING,
+		Players: players,
+	}, nil).Once()
+	mockDraftStore.On("CancelOutstandingInvites", ctx, draftId).Return(nil).Once()
+	mockRunInTransaction(mockDraftStore)
+	mockDraftStore.On("RandomizePickOrder", ctx, draftId).Return(nil).Once()
+	mockDraftStore.On("NextPick", ctx, draftId).Return(model.DraftPlayer{Id: 1}, nil).Once()
+	mockDraftStore.On("MakePickAvailable", ctx, 1, mock.Anything, mock.Anything).Return(1, nil).Once()
+	mockDraftStore.On("UpdateDraftStatus", ctx, draftId, model.PICKING).Return(nil).Once()
+	mockDraftStore.On("GetDraft", ctx, draftId).Return(model.DraftModel{
+		Id:      draftId,
+		Status:  model.PICKING,
+		Players: players,
+	}, nil).Once()
+
+	draftActorMap := draft.NewDraftActorMap(mockDraftStore, nil, nil, nil, nil, utils.DefaultPickWindowConfig(), 16, nil)
+	draftDaemon := background.NewDraftDaemon(mockDraftStore, draftActorMap)
+	require.NoError(t, draftDaemon.AddDraft(ctx, draftId))
+
+	svc := &AdminService{DraftStore: mockDraftStore, DraftActorMap: draftActorMap, DraftDaemon: draftDaemon}
+	msg, err := svc.StartDraft(ctx, draftId)
+
+	require.NoError(t, err)
+	assert.Equal(t, "Draft Started", msg)
+}
+
 func TestAdminServiceAdminPick_PickError(t *testing.T) {
 	ctx := context.Background()
 	draftId := 1
@@ -538,6 +603,43 @@ func TestAdminServicePopulateTeams_TBAError(t *testing.T) {
 	tbaHandler := &mockAdminTBAHandler{err: errors.New("tba down")}
 
 	svc := &AdminService{TBAHandler: tbaHandler}
+	msg, err := svc.PopulateTeams(ctx)
+
+	require.NoError(t, err)
+	assert.Equal(t, "Successfully populated 0 teams", msg)
+}
+
+func TestAdminServicePopulateTeams_GetTeamError(t *testing.T) {
+	ctx := context.Background()
+
+	tbaHandler := &mockAdminTBAHandler{
+		teams: map[string][]swagger.Team{
+			"2026arc": {{Key: "frc254"}},
+		},
+	}
+	mockTeamStore := mocks.NewMockTeamStore(t)
+	mockTeamStore.On("GetTeam", ctx, "frc254").Return(nil, errors.New("db down")).Maybe()
+
+	svc := &AdminService{TBAHandler: tbaHandler, TeamStore: mockTeamStore}
+	msg, err := svc.PopulateTeams(ctx)
+
+	require.NoError(t, err)
+	assert.Equal(t, "Successfully populated 0 teams", msg)
+}
+
+func TestAdminServicePopulateTeams_CreateTeamError(t *testing.T) {
+	ctx := context.Background()
+
+	tbaHandler := &mockAdminTBAHandler{
+		teams: map[string][]swagger.Team{
+			"2026arc": {{Key: "frc254"}},
+		},
+	}
+	mockTeamStore := mocks.NewMockTeamStore(t)
+	mockTeamStore.On("GetTeam", ctx, "frc254").Return(nil, nil).Maybe()
+	mockTeamStore.On("CreateTeam", ctx, "frc254", "").Return(errors.New("db down")).Maybe()
+
+	svc := &AdminService{TBAHandler: tbaHandler, TeamStore: mockTeamStore}
 	msg, err := svc.PopulateTeams(ctx)
 
 	require.NoError(t, err)
