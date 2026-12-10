@@ -86,6 +86,61 @@ func TestHandleAcceptInvite_InviteNotFound(t *testing.T) {
 	assert.Contains(t, rec.Body.String(), "Invite not found")
 }
 
+func TestHandleAcceptInvite_InvalidInviteId(t *testing.T) {
+	_, c, rec := setupTestContext(t, http.MethodPost, "/invites/accept", "inviteId=abc", "test-session")
+	userUuid := uuid.MustParse("550e8400-e29b-41d4-a716-446655440000")
+	c.Set("userUuid", userUuid)
+	mockUserStore := mocks.NewMockUserStore(t)
+	mockDraftStore := mocks.NewMockDraftStore(t)
+
+	mockUserStore.On("GetUsername", c.Request().Context(), userUuid).Return("testuser", nil)
+	mockDraftStore.On("GetInvites", c.Request().Context(), userUuid).Return([]model.DraftInvite{}, nil)
+
+	h := &Handler{
+		Stores: StorageGroup{
+			DraftStore: mockDraftStore,
+			UserStore:  mockUserStore,
+		},
+	}
+
+	err := h.HandleAcceptInvite(c)
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusOK, rec.Code)
+	assert.Contains(t, rec.Body.String(), "Invalid invite ID")
+}
+
+func TestHandleAcceptInvite_ActorNotFound(t *testing.T) {
+	_, c, rec := setupTestContext(t, http.MethodPost, "/invites/accept", "inviteId=123", "test-session")
+	userUuid := uuid.MustParse("550e8400-e29b-41d4-a716-446655440000")
+	c.Set("userUuid", userUuid)
+	mockUserStore := mocks.NewMockUserStore(t)
+	mockDraftStore := mocks.NewMockDraftStore(t)
+	actorStore := mocks.NewMockDraftStore(t)
+
+	mockDraftStore.On("GetInvite", c.Request().Context(), 123).Return(model.DraftInvite{
+		Id:              123,
+		DraftId:         42,
+		InvitedUserUuid: userUuid,
+	}, nil)
+	actorStore.On("GetDraft", c.Request().Context(), 42).Return(model.DraftModel{}, sql.ErrNoRows).Once()
+	mockUserStore.On("GetUsername", c.Request().Context(), userUuid).Return("testuser", nil)
+	mockDraftStore.On("GetInvites", c.Request().Context(), userUuid).Return([]model.DraftInvite{}, nil)
+
+	actorMap := draft.NewDraftActorMap(actorStore, nil, nil, nil, nil, utils.DefaultPickWindowConfig(), 16, nil)
+	h := &Handler{
+		Stores: StorageGroup{
+			DraftStore: mockDraftStore,
+			UserStore:  mockUserStore,
+		},
+		Services: ServiceGroup{DraftActorMap: actorMap},
+	}
+
+	err := h.HandleAcceptInvite(c)
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusOK, rec.Code)
+	assert.Contains(t, rec.Body.String(), "An error occurred")
+}
+
 func TestHandleAcceptInvite_WrongUser(t *testing.T) {
 	_, c, rec := setupTestContext(t, http.MethodPost, "/invites/accept", "inviteId=123", "test-session")
 	userUuid := uuid.MustParse("550e8400-e29b-41d4-a716-446655440000")
