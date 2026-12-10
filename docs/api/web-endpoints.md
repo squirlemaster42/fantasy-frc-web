@@ -110,7 +110,7 @@ The Fantasy FRC Web application is a **traditional web application** that uses *
 
 ## Protected Endpoints (/u/* - Authentication + CSRF Required)
 
-All routes under `/u/*` require a valid session token and a valid CSRF token for state-changing requests.
+All routes under `/u/*` require a valid session token and a valid CSRF token for state-changing requests
 
 ### User Dashboard
 
