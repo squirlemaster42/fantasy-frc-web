@@ -234,14 +234,6 @@ func setupAdminContext(t *testing.T, target string, body string) (*echo.Context,
 	return c, rec, mockUserStore
 }
 
-type failingResponseWriter struct {
-	http.ResponseWriter
-}
-
-func (f *failingResponseWriter) Write([]byte) (int, error) {
-	return 0, errors.New("write failed")
-}
-
 func TestHandleAdminConsoleGet(t *testing.T) {
 	c, rec, mockUserStore := setupAdminContext(t, "/u/admin/console", "")
 	c.Set("csrfToken", "test-token")
