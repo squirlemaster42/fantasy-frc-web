@@ -14,29 +14,29 @@ servers:
 
 tags:
   - name: Public
-    description: Unauthenticated pages.
+    description: Unauthenticated pages
   - name: Authentication
-    description: Login, logout, and registration.
+    description: Login, logout, and registration
   - name: System
-    description: Health, metrics, and operational endpoints.
+    description: Health, metrics, and operational endpoints
   - name: TBA Webhook
-    description: Inbound webhook events from The Blue Alliance.
+    description: Inbound webhook events from The Blue Alliance
   - name: Home
-    description: Authenticated home and draft list pages.
+    description: Authenticated home and draft list pages
   - name: Drafts
-    description: Draft creation, profile, invites, and lifecycle.
+    description: Draft creation, profile, invites, and lifecycle
   - name: Picks
-    description: Pick page, making picks, and admin pick actions.
+    description: Pick page, making picks, and admin pick actions
   - name: Team
-    description: Team score reports and avatar images.
+    description: Team score reports and avatar images
   - name: Leaderboard
-    description: Overall draft leaderboard.
+    description: Overall draft leaderboard
   - name: User Profile
-    description: Profile, password, and notification preferences.
+    description: Profile, password, and notification preferences
   - name: Admin
-    description: Administrator console and commands.
+    description: Administrator console and commands
   - name: WebSocket
-    description: Real-time pick update WebSocket.
+    description: Real-time pick update WebSocket
 
 paths:
   /:
