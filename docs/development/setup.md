@@ -197,11 +197,11 @@ psql -h localhost -U dev_user -d fantasy_frc
 cat server/.env
 ```
 
-**Solution**: Ensure PostgreSQL is running and credentials match.
+**Solution**: Ensure PostgreSQL is running and credentials match
 
 ### Redis Connection Issues
 
-**Problem**: Server exits on startup with an avatar-store error.
+**Problem**: Server exits on startup with an avatar-store error
 ```bash
 # Check Redis is running
 redis-cli ping
