@@ -14,7 +14,6 @@ This guide covers setting up a complete development environment for Fantasy FRC,
 - **Redis**: Version 7+ (required for avatars and rate limiting)
 - **Templ**: Template engine for Go
 - **Make**: Build tool
-- **Git**: Version control
 - **goose**: Migration CLI (`go install github.com/pressly/goose/v3/cmd/goose@latest`)
 
 ## 🚀 Quick Start
