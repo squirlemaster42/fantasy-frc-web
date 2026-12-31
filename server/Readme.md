@@ -86,7 +86,6 @@ go test ./...
 # Run tests for a specific package
 go test ./model
 go test ./scorer
-go test ./utils
 
 # Run tests with verbose output
 go test -v ./...
