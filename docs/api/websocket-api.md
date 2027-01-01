@@ -6,22 +6,12 @@ Real-time communication protocol for live draft updates and notifications
 
 ### Endpoint
 ```
-ws://localhost:3000/u/draft/:id/pickNotifier
-```
-
-In production:
-```
-wss://your-domain.com/u/draft/:id/pickNotifier
+wss://<host>/u/draft/:id/pickNotifier
 ```
 
 ### Score Updates
 ```
-ws://localhost:3000/u/draft/:id/scoreNotifier
-```
-
-In production:
-```
-wss://your-domain.com/u/draft/:id/scoreNotifier
+wss://<host>/u/draft/:id/scoreNotifier
 ```
 
 ### Authentication
